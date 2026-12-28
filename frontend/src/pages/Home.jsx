@@ -19,25 +19,25 @@ const Home = () => {
     {
       icon: ChartBar,
       title: 'Track Expenses',
-      description: 'Monitor your spending patterns with detailed analytics',
+      description: 'Log income and expenses, then search, filter and sort them',
       color: 'violet'
     },
     {
       icon: TrendingUp,
-      title: 'Smart Forecasting',
-      description: 'AI-powered predictions for better financial planning',
+      title: 'Spending Forecast',
+      description: 'Estimates your monthly spending from your last 3 months',
       color: 'emerald'
     },
     {
       icon: PiggyBank,
-      title: 'Save More',
-      description: 'Set goals and watch your savings grow over time',
+      title: 'Know Your Balance',
+      description: 'See income, expenses and what is left in one place',
       color: 'amber'
     },
     {
       icon: Shield,
-      title: 'Secure & Private',
-      description: 'Your financial data is encrypted and protected',
+      title: 'Your Account Only',
+      description: 'Your password is hashed, and other users cannot open your entries',
       color: 'rose'
     }
   ];
@@ -70,7 +70,7 @@ const Home = () => {
 
           {/* Subheadline */}
           <p className="text-lg text-slate-400 mb-10 max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-            Track expenses, analyze spending patterns, and achieve your financial goals with our intuitive budget management tool.
+            Record what you earn and spend, see your balance, and get an estimate of your monthly spending.
           </p>
 
           {/* CTA Buttons */}

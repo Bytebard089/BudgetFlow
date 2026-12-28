@@ -59,7 +59,7 @@ router.get('/sma-forecast', async (req, res) => {
       dataPoints: expenses.length,
       monthlyTotals,
       totalExpenses: parseFloat(totalExpenses.toFixed(2)),
-      forecast: `Based on your last 3 months, you're spending an average of $${sma.toFixed(2)} per month`
+      forecast: `Based on your last 3 months, you're spending an average of ₹${sma.toLocaleString('en-IN', { maximumFractionDigits: 0 })} per month`
     });
   } catch (error) {
     console.error('SMA forecast error:', error);

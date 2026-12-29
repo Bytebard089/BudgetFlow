@@ -4,11 +4,14 @@ A full-stack personal finance management app with expense tracking and forecasti
 
 ## Features
 
-- **User Authentication** - Secure login/register with JWT
-- **Transaction Management** - Add, edit, delete income & expenses
-- **Filtering & Search** - Filter by type, date range, search descriptions
-- **SMA Forecasting** - Predict next month's expenses using 3-month average
-- **Dashboard** - View stats, recent transactions, and forecasts
+The app looks and works like a khata, the red cloth account book Indian shops keep: money in on the left page, money out on the right.
+
+- **One-line entry**: type `chai 60` and it is written down, with the category guessed from the words
+- **Edit and cross out**: a crossed-out entry is deleted, and stays on the page with a "Put back" button until you leave
+- **A spread for each month**: both totals, where the money went, and what is left
+- **All entries**: search, filter by type or category, sort, 20 to a spread
+- **Usual month**: average spending over the last three calendar months
+- **Accounts**: passwords hashed with bcrypt, sessions with JWT
 
 ## Tech Stack
 
@@ -57,13 +60,20 @@ npm install
 Create `.env` file:
 
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=http://localhost:5000
 ```
 
 Start the app:
 
 ```bash
 npm run dev
+```
+
+### Tests
+
+```bash
+cd backend && npm test
+cd frontend && npm test
 ```
 
 ## API Endpoints
@@ -79,7 +89,7 @@ npm run dev
 - `DELETE /api/transactions/:id` - Delete transaction
 
 ### Reports (Protected)
-- `GET /api/reports/sma-forecast` - Get expense forecast
+- `GET /api/reports/sma-forecast` - Average spending over three calendar months, each month's total, and the all-time balance
 
 ### Query Parameters
 
@@ -88,6 +98,7 @@ npm run dev
 | type | `Income` or `Expense` |
 | startDate | Start date (YYYY-MM-DD) |
 | endDate | End date (YYYY-MM-DD) |
+| category | Exact category name |
 | search | Search in description |
 | sortBy | `date` or `amount` |
 | sortOrder | `asc` or `desc` |
@@ -105,9 +116,11 @@ BudgetFlow/
 │   │   ├── auth.js
 │   │   ├── transactions.js
 │   │   └── reports.js
+│   ├── utils/forecast.js
 │   └── server.js
 ├── frontend/
 │   └── src/
+│       ├── book/         # cover, pages, rows, entry line
 │       ├── components/
 │       ├── context/
 │       ├── pages/

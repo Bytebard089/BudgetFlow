@@ -1,6 +1,7 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const authMiddleware = require('../middleware/auth');
+const { averageMonth, windowStart } = require('../utils/forecast');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -11,55 +12,25 @@ router.get('/sma-forecast', async (req, res) => {
   try {
     const userId = req.userId;
     const now = new Date();
-    
-    const threeMonthsAgo = new Date(now);
-    threeMonthsAgo.setMonth(now.getMonth() - 3);
+    const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
-    const expenses = await prisma.transaction.findMany({
-      where: {
-        userId,
-        type: 'Expense',
-        date: {
-          gte: threeMonthsAgo,
-          lte: now
-        }
-      },
-      orderBy: {
-        date: 'asc'
-      }
-    });
+    const [expenses, totals] = await Promise.all([
+      prisma.transaction.findMany({
+        where: { userId, type: 'Expense', date: { gte: windowStart(now), lt: nextMonth } },
+        select: { date: true, amount: true }
+      }),
+      prisma.transaction.groupBy({ by: ['type'], where: { userId }, _sum: { amount: true } })
+    ]);
 
-    if (expenses.length === 0) {
-      return res.json({
-        sma: 0,
-        period: '3 months',
-        dataPoints: 0,
-        message: 'No expense data available for the last 3 months'
-      });
-    }
-
-    const monthlyExpenses = {};
-    
-    expenses.forEach(expense => {
-      const monthKey = `${expense.date.getFullYear()}-${expense.date.getMonth() + 1}`;
-      if (!monthlyExpenses[monthKey]) {
-        monthlyExpenses[monthKey] = 0;
-      }
-      monthlyExpenses[monthKey] += expense.amount;
-    });
-
-    const monthlyTotals = Object.values(monthlyExpenses);
-    const sma = monthlyTotals.reduce((sum, total) => sum + total, 0) / monthlyTotals.length;
-
-    const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+    const { average, months } = averageMonth(expenses, now);
+    const total = (type) => totals.find((t) => t.type === type)?._sum.amount || 0;
 
     res.json({
-      sma: parseFloat(sma.toFixed(2)),
+      sma: average,
       period: '3 months',
       dataPoints: expenses.length,
-      monthlyTotals,
-      totalExpenses: parseFloat(totalExpenses.toFixed(2)),
-      forecast: `Based on your last 3 months, you're spending an average of ₹${sma.toLocaleString('en-IN', { maximumFractionDigits: 0 })} per month`
+      months,
+      balance: Number((total('Income') - total('Expense')).toFixed(2))
     });
   } catch (error) {
     console.error('SMA forecast error:', error);

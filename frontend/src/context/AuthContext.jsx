@@ -1,67 +1,51 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import api from '../utils/api';
 
 const AuthContext = createContext(null);
 
+const savedUser = () => {
+  try {
+    return localStorage.getItem('token') && JSON.parse(localStorage.getItem('user'));
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('token'));
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(savedUser);
+  const [ended, setEnded] = useState(false);
 
-  useEffect(() => {
-    // Check if user is logged in
-    const storedToken = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-    
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
-  }, []);
-
-  const login = async (email, password) => {
-    const response = await api.login({ email, password });
-    localStorage.setItem('token', response.token);
-    localStorage.setItem('user', JSON.stringify(response.user));
-    setToken(response.token);
-    setUser(response.user);
-    return response;
-  };
-
-  const register = async (name, email, password) => {
-    const response = await api.register({ name, email, password });
-    localStorage.setItem('token', response.token);
-    localStorage.setItem('user', JSON.stringify(response.user));
-    setToken(response.token);
-    setUser(response.user);
-    return response;
+  const enter = ({ token, user }) => {
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+    setEnded(false);
+    setUser(user);
   };
 
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    setToken(null);
     setUser(null);
   };
 
+  useEffect(() => {
+    const onEnd = () => {
+      logout();
+      setEnded(true);
+    };
+    window.addEventListener('session-ended', onEnd);
+    return () => window.removeEventListener('session-ended', onEnd);
+  }, []);
+
   const value = {
     user,
-    token,
-    loading,
-    login,
-    register,
-    logout,
-    isAuthenticated: !!token
+    ended,
+    login: async (email, password) => enter(await api.login({ email, password })),
+    register: async (name, email, password) => enter(await api.register({ name, email, password })),
+    logout
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+export const useAuth = () => useContext(AuthContext);
